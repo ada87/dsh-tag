@@ -1,12 +1,8 @@
 {
   "category": "ui",
+  "icon": "https://raw.githubusercontent.com/ada87/dsh-tag/main/docs/images/icon-180.png",
   "descriptions": {
-    "en": "Color tags and unread state for DeepSeek Harness sessions and workspaces, with a sidebar filter bar and per-theme title colors.",
-    "zh": "给 DSH 的会话和工作区打彩色标签、标记未读，带侧边栏过滤条和明暗自适应的标题颜色。"
-  },
-  "screenshots": [
-    "https://raw.githubusercontent.com/ada87/dsh-tag/main/docs/images/sidebar.png",
-    "https://raw.githubusercontent.com/ada87/dsh-tag/main/docs/images/settings.png",
-    "https://raw.githubusercontent.com/ada87/dsh-tag/main/docs/images/install.png"
-  ]
+    "en": "Tag conversations/workspaces, display the corresponding tag colors, and support quick filtering by tag..",
+    "zh": "给 会话/工作区 打上标签，显示对对应标签色彩，并支持快速以标签进行过滤。"
+  }
 }
