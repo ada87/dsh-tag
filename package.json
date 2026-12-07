@@ -1,7 +1,7 @@
 {
   "name": "dsh-tag",
-  "version": "0.1.2",
-  "description": "Color tags and unread state for DeepSeek Harness sessions and workspaces, with a sidebar filter bar and per-theme title colors.",
+  "version": "0.1.3",
+  "description": "Color tags and unread state for DeepSeek Harness sessions and workspaces, with a sidebar tag filter and per-theme title colors.",
   "icon": "./icon.svg",
   "type": "module",
   "main": "lib/index.js",

@@ -22,7 +22,10 @@ Plugins → Add plugin → `dsh-tag`
 
 - Right-click a session or a workspace header → **Tag** → pick a color
 - A tag on a workspace covers its whole group
-- Click a color above the workspace list to filter; matching groups open with a count
+- Choose the colour bar above the workspace list or **Beside the view menu**; the tag button sits next to the header's filter button and the active tag replaces the Workspaces title with a × to clear it
+- The tag menu is owned by the plugin; it uses the stable header marker on newer DSH builds and a class fallback on older ones, without changing the host
+- If the selected tag has no matches, the list area shows the empty result with a Clear filter action
+- The selected filter is remembered in this browser; in the collapsed rail the row hiding is suspended until it expands again
 - Settings → **DSH Tag**: rename, recolor, delete, add. Up to 10 tags, one color each
 
 ![DSH Tag settings](https://raw.githubusercontent.com/ada87/dsh-tag/main/docs/images/settings.png)

@@ -8,7 +8,7 @@ Repository-only notes for the `dsh-tag` release. The YAML entry and the package 
 |---|---|
 | npm name | `dsh-tag` |
 | Version | `0.1.2` |
-| `description` | Color tags for DSH sessions and workspaces: context-menu tags, colored titles, a sidebar filter bar, and 8 UI languages. |
+| `description` | Color tags for DSH sessions and workspaces: context-menu tags, colored titles, a sidebar tag filter, and 8 UI languages. |
 | Keywords | `dsh`, `dsh-plugin`, `deepseek-harness`, `plugin`, `tags`, `session`, `workspace`, `sidebar`, `filter` |
 | `dsh.bundle.patch` | `./cordis.patch.yml` |
 | `dsh.client.platform` | `web` |

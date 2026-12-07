@@ -6,9 +6,10 @@
  * - Adds a "Tag" submenu to the session and workspace context menus. Each row
  *   carries one tag: click to apply, click the checked tag to remove.
  * - Settings page renames, recolors and deletes tags.
- * - The colour bar above the session list filters sessions; it uses the
- *   `workspaces`/`sessions` services to open matching groups and hide empty
- *   ones, then hides non-matching rows with generated CSS.
+ * - The tag filter lives in the colour bar above the session list or in the
+ *   Workspaces view-options menu, with the active tag beside the section title;
+ *   it uses the `workspaces`/`sessions` services to open matching groups and
+ *   hide empty ones, then hides non-matching rows with generated CSS.
  *
  * Reads `/tags`; mutations go to `/tags/...` with the dsh browser session.
  */
@@ -16,7 +17,8 @@ window.__ModuleLoader__.load({
   id: 'dsh-tag',
   factory(require) {
     const React = require('react')
-    const { Switch } = require('@deepseek-ai/dsh-client-ui-primitives')
+    const ReactDOM = require('react-dom/client')
+    const { createPortal } = require('react-dom')
     const h = React.createElement
 
     const NS = 'dshTag'
@@ -65,9 +67,13 @@ window.__ModuleLoader__.load({
       workspaceEmpty: '「{label}」标在工作区上；这个工作区下暂无会话',
       clearFilter: '清除过滤',
       emptyHint: '换个标签，或清除过滤查看全部会话。',
-      showFilter: '显示过滤条',
-      filterDesc: '在工作区列表上方显示标签颜色过滤条。',
-      filterFailed: '过滤条设置没有保存',
+      filterPlacement: '标签过滤位置',
+      filterDesc: '选择标签过滤器的显示位置。',
+      filterBar: '列表上方',
+      filterMenu: '视图菜单旁',
+      filterHidden: '隐藏',
+      filterByTag: '按标签过滤',
+      filterFailed: '过滤设置没有保存',
       colorGreen: '绿色',
       colorAmber: '橙色',
       colorBlue: '蓝色',
@@ -100,9 +106,13 @@ window.__ModuleLoader__.load({
       workspaceEmpty: '“{label}” is on a workspace; it holds no sessions yet',
       clearFilter: 'Clear filter',
       emptyHint: 'Try another tag, or clear the filter to see everything.',
-      showFilter: 'Show filter bar',
-      filterDesc: 'Show the tag colour filters above the workspace list.',
-      filterFailed: 'The filter bar setting was not saved',
+      filterPlacement: 'Tag filter location',
+      filterDesc: 'Choose where tag filters appear.',
+      filterBar: 'Above the list',
+      filterMenu: 'Beside the view menu',
+      filterHidden: 'Hidden',
+      filterByTag: 'Filter by tag',
+      filterFailed: 'The filter setting was not saved',
       colorGreen: 'Green',
       colorAmber: 'Amber',
       colorBlue: 'Blue',
@@ -135,8 +145,12 @@ window.__ModuleLoader__.load({
       workspaceEmpty: '「{label}」はこのワークスペースに付いていますが、セッションはまだありません',
       clearFilter: 'フィルターを解除',
       emptyHint: '別のタグを選ぶか、フィルターを解除するとすべて表示されます。',
-      showFilter: 'フィルターバーを表示',
-      filterDesc: 'ワークスペース一覧の上にタグの色フィルターを表示します。',
+      filterPlacement: 'タグフィルターの位置',
+      filterDesc: 'タグフィルターを表示する場所を選択します。',
+      filterBar: 'リストの上',
+      filterMenu: '表示メニューの横',
+      filterHidden: '非表示',
+      filterByTag: 'タグで絞り込む',
       filterFailed: 'フィルター設定を保存できませんでした',
       colorGreen: '緑',
       colorAmber: 'オレンジ',
@@ -170,9 +184,13 @@ window.__ModuleLoader__.load({
       workspaceEmpty: '«{label}» está en este espacio de trabajo, pero aún no tiene sesiones',
       clearFilter: 'Quitar filtro',
       emptyHint: 'Prueba otra etiqueta o quita el filtro para verlo todo.',
-      showFilter: 'Mostrar barra de filtros',
-      filterDesc: 'Muestra los filtros de color sobre la lista de espacios de trabajo.',
-      filterFailed: 'No se pudo guardar el ajuste de la barra de filtros',
+      filterPlacement: 'Ubicación del filtro de etiquetas',
+      filterDesc: 'Elige dónde aparecen los filtros de etiquetas.',
+      filterBar: 'Sobre la lista',
+      filterMenu: 'Junto al menú de vista',
+      filterHidden: 'Oculto',
+      filterByTag: 'Filtrar por etiqueta',
+      filterFailed: 'No se pudo guardar el ajuste del filtro',
       colorGreen: 'Verde',
       colorAmber: 'Ámbar',
       colorBlue: 'Azul',
@@ -205,9 +223,13 @@ window.__ModuleLoader__.load({
       workspaceEmpty: '« {label} » est sur cet espace de travail, mais il ne contient encore aucune session',
       clearFilter: 'Retirer le filtre',
       emptyHint: 'Essayez une autre étiquette ou retirez le filtre pour tout afficher.',
-      showFilter: 'Afficher la barre de filtres',
-      filterDesc: 'Affiche les filtres de couleur au-dessus de la liste des espaces de travail.',
-      filterFailed: 'Le réglage de la barre de filtres n’a pas été enregistré',
+      filterPlacement: 'Emplacement du filtre d’étiquettes',
+      filterDesc: 'Choisissez où afficher les filtres d’étiquettes.',
+      filterBar: 'Au-dessus de la liste',
+      filterMenu: 'À côté du menu d’affichage',
+      filterHidden: 'Masqué',
+      filterByTag: 'Filtrer par étiquette',
+      filterFailed: 'Le réglage du filtre n’a pas été enregistré',
       colorGreen: 'Vert',
       colorAmber: 'Ambre',
       colorBlue: 'Bleu',
@@ -240,9 +262,13 @@ window.__ModuleLoader__.load({
       workspaceEmpty: '„{label}“ liegt auf diesem Workspace, der noch keine Sitzungen enthält',
       clearFilter: 'Filter entfernen',
       emptyHint: 'Wähle einen anderen Tag oder entferne den Filter, um alles zu sehen.',
-      showFilter: 'Filterleiste anzeigen',
-      filterDesc: 'Zeigt die Tag-Farbfilter über der Workspace-Liste.',
-      filterFailed: 'Die Filterleisten-Einstellung wurde nicht gespeichert',
+      filterPlacement: 'Position des Tag-Filters',
+      filterDesc: 'Wähle, wo Tag-Filter erscheinen.',
+      filterBar: 'Über der Liste',
+      filterMenu: 'Neben dem Ansichtsmenü',
+      filterHidden: 'Ausgeblendet',
+      filterByTag: 'Nach Tag filtern',
+      filterFailed: 'Die Filtereinstellung wurde nicht gespeichert',
       colorGreen: 'Grün',
       colorAmber: 'Orange',
       colorBlue: 'Blau',
@@ -275,9 +301,13 @@ window.__ModuleLoader__.load({
       workspaceEmpty: 'На этом рабочем пространстве стоит «{label}», но сессий пока нет',
       clearFilter: 'Снять фильтр',
       emptyHint: 'Выберите другую метку или снимите фильтр, чтобы увидеть всё.',
-      showFilter: 'Показывать панель фильтров',
-      filterDesc: 'Показывает цветные фильтры меток над списком рабочих пространств.',
-      filterFailed: 'Настройка панели фильтров не сохранилась',
+      filterPlacement: 'Расположение фильтра меток',
+      filterDesc: 'Выберите, где показывать фильтры меток.',
+      filterBar: 'Над списком',
+      filterMenu: 'Рядом с меню вида',
+      filterHidden: 'Скрыт',
+      filterByTag: 'Фильтр по метке',
+      filterFailed: 'Настройка фильтра не сохранилась',
       colorGreen: 'Зелёный',
       colorAmber: 'Янтарный',
       colorBlue: 'Синий',
@@ -310,9 +340,13 @@ window.__ModuleLoader__.load({
       workspaceEmpty: '“{label}” está neste espaço de trabalho, que ainda não tem sessões',
       clearFilter: 'Remover filtro',
       emptyHint: 'Tente outra etiqueta ou remova o filtro para ver tudo.',
-      showFilter: 'Mostrar barra de filtros',
-      filterDesc: 'Mostra os filtros de cor acima da lista de espaços de trabalho.',
-      filterFailed: 'A configuração da barra de filtros não foi salva',
+      filterPlacement: 'Local do filtro de etiquetas',
+      filterDesc: 'Escolha onde os filtros de etiquetas aparecem.',
+      filterBar: 'Acima da lista',
+      filterMenu: 'Ao lado do menu de visualização',
+      filterHidden: 'Oculto',
+      filterByTag: 'Filtrar por etiqueta',
+      filterFailed: 'A configuração do filtro não foi salva',
       colorGreen: 'Verde',
       colorAmber: 'Âmbar',
       colorBlue: 'Azul',
@@ -366,7 +400,7 @@ body[data-ds-dark-theme]{
 .dsh-tag-pickerButton:hover{background:var(--dsw-alias-interactive-bg-hover,rgba(127,127,127,.08))}
 .dsh-tag-pickerButton:disabled{cursor:default;opacity:.45}
 .dsh-tag-pickerButton .dsh-tag-dot{width:20px;height:20px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
-.dsh-tag-colorMenu{position:absolute;top:calc(100% + 4px);left:0;z-index:30;display:flex;align-items:center;gap:10px;padding:10px;border-radius:10px;background:var(--dsw-alias-surface-primary,#fff);border:1px solid var(--dsw-alias-border-l3,rgba(127,127,127,.22));box-shadow:0 8px 20px rgba(0,0,0,.14)}
+.dsh-tag-colorMenu{position:absolute;top:calc(100% + 4px);left:0;z-index:30;display:flex;align-items:center;gap:10px;padding:10px;border-radius:10px;background:var(--dsw-alias-button-elevated-fill,#fff);border:1px solid var(--dsw-alias-border-l3,rgba(127,127,127,.22));box-shadow:0 8px 20px rgba(0,0,0,.14)}
 .dsh-tag-colorMenu.is-right{left:auto;right:0}
 .dsh-tag-hint{margin:0;padding:0 2px;font-size:12px;color:var(--dsw-alias-label-tertiary,#888)}
 .dsh-tag-primary{height:32px;padding:0 14px;border:0;border-radius:8px;background:var(--dsw-alias-state-business-primary,#3d7bfd);color:#fff;font:inherit;font-size:13px;cursor:pointer}
@@ -381,8 +415,12 @@ body[data-ds-dark-theme]{
 .dsh-tag-settings{display:flex;flex-direction:column;gap:14px;width:100%}
 .dsh-tag-settingsHead{display:flex;flex-direction:column;gap:4px}
 .dsh-tag-settingsTitle{margin:0;font-size:16px;line-height:24px;font-weight:500;color:var(--dsw-alias-label-primary,#111)}
-.dsh-tag-switchRow{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:2px 0 14px;border-bottom:1px solid var(--dsw-alias-border-l2,rgba(127,127,127,.16))}
+.dsh-tag-switchRow{display:flex;align-items:center;justify-content:space-between;gap:16px 24px;flex-wrap:wrap;padding:2px 0 14px;border-bottom:1px solid var(--dsw-alias-border-l2,rgba(127,127,127,.16))}
 .dsh-tag-switchText{min-width:0;display:flex;flex-direction:column;gap:2px}
+.dsh-tag-placement{display:inline-flex;flex:none;gap:2px;padding:2px;border-radius:8px;background:var(--dsw-alias-interactive-bg-hover,rgba(127,127,127,.08))}
+.dsh-tag-placementOption{height:28px;padding:0 8px;border:0;border-radius:6px;background:transparent;color:var(--dsw-alias-label-secondary,#666);font:inherit;font-size:12px;line-height:18px;white-space:nowrap;cursor:pointer}
+.dsh-tag-placementOption.is-active{background:var(--dsw-alias-button-elevated-fill,#fff);color:var(--dsw-alias-label-primary,#111);box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.dsh-tag-placementOption:disabled{opacity:.45;cursor:default}
 .dsh-tag-switchTitle{font-size:14px;line-height:20px;color:var(--dsw-alias-label-primary,#111)}
 .dsh-tag-switchDesc{font-size:12px;line-height:18px;color:var(--dsw-alias-label-secondary,var(--dsw-alias-label-tertiary,#888))}
 .dsh-tag-switchRow .dsh-tag-error{margin:2px 0 0}
@@ -396,11 +434,32 @@ body[data-ds-dark-theme]{
 .dsh-tag-hover{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:12px;line-height:17px;color:#cfd3d6}
 .dsh-tag-hoverItem{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
 .dsh-tag-filterWrap{flex:none;box-sizing:border-box;width:100%}
+.dsh-tag-filter[hidden]{display:none}
+.dsh-tag-activeChips{display:flex;align-items:center;gap:4px;flex:0 1 auto;min-width:0;max-width:calc(100% - 104px);overflow-x:auto;overflow-y:hidden;scrollbar-width:none;white-space:nowrap}
+.dsh-tag-activeChips::-webkit-scrollbar{display:none}
+.dsh-tag-chip{display:inline-flex;align-items:center;gap:3px;max-width:100%;height:20px;padding:0 2px 0 7px;border:1px solid transparent;border-radius:10px;box-sizing:border-box;background:var(--dsh-tag-chip-bg,var(--dsw-alias-interactive-bg-hover,rgba(127,127,127,.14)));color:#fff;font-size:11px;line-height:18px;white-space:nowrap}
+body[data-ds-dark-theme] .dsh-tag-chip{color:#111}
+.dsh-tag-chipLabel{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.dsh-tag-chipRemove{display:flex;align-items:center;justify-content:center;flex:none;width:16px;height:16px;padding:0;border:0;border-radius:50%;background:transparent;color:inherit;font:inherit;font-size:14px;line-height:1;cursor:pointer;opacity:.75}
+.dsh-tag-chipRemove:hover{background:var(--dsw-alias-interactive-bg-hover,rgba(127,127,127,.14));opacity:1}
+.dsh-tag-chipRemove:focus-visible{outline:var(--dsw-focus-ring-width,2px) solid var(--dsw-focus-ring-color,var(--dsw-alias-state-business-primary,#3d7bfd));outline-offset:0}
+[data-sidebar-workspace-header]:has(> .dsh-tag-activeChips > .dsh-tag-chip) > [class*="_sectionLabel"]{display:none!important}
+[data-sidebar-workspace-header]:has([class*="_searchExpanded"]) .dsh-tag-activeChips{display:none!important}
+.dsh-tag-menuHost{display:inline-flex;align-items:center;flex:none}
+.dsh-tag-menuHost[hidden]{display:none!important}
+.dsh-tag-menuButton{display:inline-flex;align-items:center;justify-content:center;flex:none;width:28px;height:28px;padding:0;border:0;border-radius:var(--dsw-radius-sm);background:transparent;color:var(--dsw-alias-label-secondary,#666);cursor:pointer}
+@media (hover:hover){.dsh-tag-menuButton:hover{background:var(--dsw-alias-interactive-bg-hover,rgba(127,127,127,.08))}}
+.dsh-tag-menuButton:focus-visible{outline:var(--dsw-focus-ring-width,2px) solid var(--dsw-focus-ring-color,var(--dsw-alias-state-business-primary,#3d7bfd));outline-offset:-2px}
+.dsh-tag-menuButton.is-active{color:var(--dsw-alias-label-primary,#111);background:var(--dsw-alias-interactive-bg-hover,rgba(127,127,127,.08))}
+.dsh-tag-filterMenu{position:fixed;z-index:1100;display:flex;flex-direction:column;box-sizing:border-box;min-width:200px;max-width:min(280px,calc(100vw - 16px));max-height:min(360px,calc(100vh - 16px));overflow-y:auto;padding:4px;border-radius:var(--dsw-radius-lg,12px);background:var(--dsw-specific-menu,var(--dsw-menu-surface-fill,var(--dsw-alias-bg-base,#fff)));backdrop-filter:var(--dsw-menu-backdrop-filter,blur(40px) saturate(150%));-webkit-backdrop-filter:var(--dsw-menu-backdrop-filter,blur(40px) saturate(150%));border:.5px solid var(--dsw-alias-border-l2,rgba(127,127,127,.2));box-shadow:var(--dsw-elevation-prominent,0 8px 24px rgba(0,0,0,.18));color:var(--dsw-alias-label-primary,#111)}
+.dsh-tag-filterMenuItem{display:flex;align-items:center;gap:6px;width:100%;min-height:30px;padding:4px 8px;border:0;border-radius:var(--dsw-radius-md,8px);background:transparent;color:inherit;font:inherit;font-size:13px;line-height:20px;text-align:left;cursor:pointer}
+.dsh-tag-filterMenuItem:hover,.dsh-tag-filterMenuItem:focus-visible{background:var(--dsw-alias-interactive-bg-hover,rgba(127,127,127,.1));outline:none}
+[data-sidebar-workspace-header]:has([class*="_searchExpanded"]) .dsh-tag-menuHost{display:none!important}
 .dsh-tag-filter{display:flex;align-items:center;gap:6px;flex:none;box-sizing:border-box;width:100%;padding:2px var(--dsh-sidebar-row-padding,8px) 6px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
 .dsh-tag-filter::-webkit-scrollbar{display:none}
 /* The rainbow background is built from COLORS at runtime. */
 .dsh-tag-filterAll{position:relative;width:20px;height:20px;padding:0;border:0;border-radius:50%;flex:none;cursor:pointer;opacity:.55;transition:opacity .12s ease}
-.dsh-tag-filterAll::after{content:'';position:absolute;inset:4px;border-radius:50%;background:var(--dsw-alias-surface-primary,#fff)}
+.dsh-tag-filterAll::after{content:'';position:absolute;inset:4px;border-radius:50%;background:var(--dsw-specific-sidebar-fill,var(--dsw-alias-bg-base,#fff))}
 .dsh-tag-filterAll:hover{opacity:1}
 .dsh-tag-filterAll.is-active{opacity:1}
 .dsh-tag-filterBlock{position:relative;width:20px;height:20px;padding:0;border:0;border-radius:50%;flex:none;cursor:pointer;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08);transition:opacity .12s ease}
@@ -409,6 +468,11 @@ body[data-ds-dark-theme]{
 .dsh-tag-filterBlock.is-active::after{content:'✓';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-size:12px;font-weight:700;line-height:1;text-shadow:0 1px 2px rgba(0,0,0,.5)}
 .dsh-tag-menuLabel{display:flex;align-items:center;justify-content:space-between;gap:20px;width:100%}
 .dsh-tag-menuCheck{flex:none;color:var(--dsw-alias-state-business-primary,#3d7bfd);font-weight:600}
+.dsh-tag-menuSection{padding:3px 8px;font-size:11px;line-height:15px;color:var(--dsw-alias-label-tertiary,#888)}
+.dsh-tag-menuRow{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-width:0}
+.dsh-tag-menuRowLabel{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.dsh-tag-menuRow .dsh-tag-menuCheck{width:14px;height:14px}
+.dsh-tag-menuDot{width:10px;height:10px}
 .dsh-tag-filterEmpty{box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:clamp(220px,52vh,460px);padding:24px var(--dsh-sidebar-row-padding,8px) 40px;text-align:center}
 .dsh-tag-filterEmpty[hidden]{display:none}
 .dsh-tag-emptyIcon{display:flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:50%;background:var(--dsw-alias-interactive-bg-hover,rgba(127,127,127,.1));color:var(--dsw-alias-label-tertiary,#888)}
@@ -462,9 +526,9 @@ body[data-ds-dark-theme]{
       return h('img', { src: icon.src, width: 12, height: 12, alt: '', style: { display: 'block' } })
     }
 
-    function Dot({ color, className = 'dsh-tag-dot' }) {
+    function Dot({ color, className = '' }) {
       return h('span', {
-        className,
+        className: className.length > 0 ? `dsh-tag-dot ${className}` : 'dsh-tag-dot',
         style: { backgroundColor: swatch(color) },
         'aria-hidden': 'true',
       })
@@ -482,7 +546,7 @@ body[data-ds-dark-theme]{
           cx: 5.2,
           cy: 5.2,
           r: 1,
-          fill: active ? 'var(--dsw-alias-surface-primary,#fff)' : 'currentColor',
+          fill: active ? 'var(--dsw-specific-sidebar-fill,var(--dsw-alias-bg-base,#fff))' : 'currentColor',
         }))
     }
 
@@ -508,7 +572,7 @@ body[data-ds-dark-theme]{
 
         // ── Data ───────────────────────────────────────────────────────────────
         let state = {
-          settings: { showFilter: true },
+          settings: { filterPlacement: 'bar' },
           tags: [],
           sessions: {},
           workspaces: [],
@@ -531,6 +595,20 @@ body[data-ds-dark-theme]{
         }
         function getState() {
           return state
+        }
+        /** Filter selection is local, so it has its own tiny revision store. */
+        const filterListeners = new Set()
+        let filterVersion = 0
+        function emitFilter() {
+          filterVersion += 1
+          for (const listener of [...filterListeners]) listener()
+        }
+        function subscribeFilter(listener) {
+          filterListeners.add(listener)
+          return () => filterListeners.delete(listener)
+        }
+        function getFilterVersion() {
+          return filterVersion
         }
         function applySnapshot(data) {
           setState({ ...normalize(data), loaded: true, error: null })
@@ -632,12 +710,18 @@ body[data-ds-dark-theme]{
           return tags
         }
 
+        /** Older hosts only know the boolean bar toggle. */
+        function readPlacement(value) {
+          if (!isRecord(value)) return 'bar'
+          if (value.filterPlacement === 'bar' || value.filterPlacement === 'menu' || value.filterPlacement === 'hidden') {
+            return value.filterPlacement
+          }
+          return value.showFilter === false ? 'hidden' : 'bar'
+        }
+
         function normalize(data) {
           const source = isRecord(data) ? data : {}
-          const settings = {
-            // An older host has no settings field; keep the bar visible.
-            showFilter: !(isRecord(source.settings) && source.settings.showFilter === false),
-          }
+          const settings = { filterPlacement: readPlacement(source.settings) }
           const tags = normalizeTags(source.tags)
           const sessions = {}
           if (isRecord(source.sessions)) {
@@ -681,8 +765,70 @@ body[data-ds-dark-theme]{
         let filterEmpty = null
         let emptyTitle = null
         let filterObserver = null
+        let filterObserverTarget = null
+        let filterResizeObserver = null
+        let filterBootstrapTimer = 0
+        let filterWatchdogTimer = 0
+        let lastRailState = null
         let filterTimer = 0
         let filterSignature = ''
+        let chipHost = null
+        let chipSignature = ''
+        let tagHost = null
+        let tagRoot = null
+        let tagMounted = false
+        let warnedMissingAnchor = false
+
+        /** One diagnostic per page when a host DOM contract is missing. */
+        function warnMissingAnchor(message) {
+          if (warnedMissingAnchor) return
+          warnedMissingAnchor = true
+          console.warn(`[dsh-tag] ${message}`)
+        }
+
+        /** The stable header marker arrived in DSH 0.2.2-rc.2; older builds fall back to the header class. */
+        function workspaceHeader() {
+          const marked = document.querySelector('[data-sidebar-workspace-header]')
+          if (marked !== null) return marked
+          for (const label of document.querySelectorAll('[class*="_sectionLabel"]')) {
+            const header = label.parentElement
+            if (header === null || header.querySelector(':scope > [class*="_headerActions"]') === null) continue
+            header.setAttribute('data-sidebar-workspace-header', '')
+            return header
+          }
+          return null
+        }
+
+        /** The list-area marker likewise falls back to the workspace list class. */
+        function workspaceListArea() {
+          const marked = document.querySelector('[data-sidebar-list-area]')
+          if (marked !== null) return marked
+          const list = document.querySelector('[class*="_listArea"]')
+          if (list === null) return null
+          list.setAttribute('data-sidebar-list-area', '')
+          return list
+        }
+
+        /** Menu placement needs a wide header; older layouts keep the bar. */
+        function menuHostAvailable() {
+          const header = workspaceHeader()
+          return header !== null && header.querySelector(':scope > [class*="_sectionLabel"]') !== null
+        }
+
+        /** The workspace browser is showing its rail body, not the wide list. */
+        function isRail() {
+          const list = workspaceListArea()
+          const root = list?.parentElement
+          if (root !== null && root !== undefined) return String(root.className).includes('_rail')
+          const header = workspaceHeader()
+          return header !== null && header.querySelector(':scope > [class*="_sectionLabel"]') === null
+        }
+
+        /** Older layouts keep the bar so the filter never disappears. */
+        function effectivePlacement() {
+          const placement = state.settings.filterPlacement
+          return placement === 'menu' && !menuHostAvailable() ? 'bar' : placement
+        }
 
         /**
          * Live list data from dsh's workspace and session services. The DOM only
@@ -723,11 +869,13 @@ body[data-ds-dark-theme]{
           userCollapsed.clear()
           filterTag = null
           writeFilter()
+          emitFilter()
         }
         function clearFilter() {
           resetFilter()
           renderFilter()
           applyFilter()
+          emit()
         }
         function selectFilter(tagId) {
           if (tagId === filterTag) {
@@ -742,6 +890,8 @@ body[data-ds-dark-theme]{
           writeFilter()
           renderFilter()
           applyFilter()
+          emitFilter()
+          emit()
         }
         /** Simulate a row click without recording it as a user decision. */
         function clickNode(node) {
@@ -759,8 +909,8 @@ body[data-ds-dark-theme]{
           try {
             return task()
           } finally {
-            if (filterObserver !== null) {
-              filterObserver.observe(document.body, { childList: true, subtree: true })
+            if (filterObserver !== null && filterObserverTarget !== null) {
+              filterObserver.observe(filterObserverTarget, { childList: true, subtree: true })
             }
           }
         }
@@ -796,24 +946,144 @@ body[data-ds-dark-theme]{
           filterWrap.append(filterBar, filterEmpty)
           return filterWrap
         }
+        /** Locate the header slot that holds the active-filter chip. */
+        function ensureChipHost() {
+          const header = workspaceHeader()
+          if (header === null) return null
+          // Rail mode has no title label; keep the chip out of the icon row.
+          const label = header.querySelector(':scope > [class*="_sectionLabel"]')
+          if (label === null) return null
+          if (chipHost === null) {
+            chipHost = document.createElement('div')
+            chipHost.className = 'dsh-tag-activeChips'
+          }
+          if (chipHost.parentElement !== header || chipHost.previousElementSibling !== label) {
+            withoutObserver(() => label.after(chipHost))
+          }
+          return chipHost
+        }
+
+        /** Mount the plugin-owned tag button immediately before the header actions. */
+        function ensureTagHost() {
+          const header = workspaceHeader()
+          if (header === null) return null
+          if (header.querySelector(':scope > [class*="_sectionLabel"]') === null) return null
+          const actions = header.querySelector(':scope > [class*="_headerActions"]')
+          if (actions === null) return null
+          if (tagHost === null) {
+            tagHost = document.createElement('span')
+            tagHost.className = 'dsh-tag-menuHost'
+            tagRoot = ReactDOM.createRoot(tagHost)
+          }
+          if (tagHost.parentElement !== header || tagHost.nextElementSibling !== actions) {
+            withoutObserver(() => header.insertBefore(tagHost, actions))
+          }
+          return tagHost
+        }
+
+        /** Show the tag button only for the menu placement. */
+        function renderTagButton() {
+          if (state.settings.filterPlacement === 'menu' && state.loaded && !isRail() && !menuHostAvailable()) {
+            warnMissingAnchor('workspace header not found; menu placement falls back to the bar')
+          }
+          if (effectivePlacement() !== 'menu') {
+            if (tagHost !== null) tagHost.hidden = true
+            if (tagRoot !== null && tagMounted) {
+              tagRoot.render(null)
+              tagMounted = false
+            }
+            return
+          }
+          const host = ensureTagHost()
+          if (host === null) {
+            if (tagHost !== null) tagHost.hidden = true
+            if (tagRoot !== null && tagMounted) {
+              tagRoot.render(null)
+              tagMounted = false
+            }
+            return
+          }
+          host.hidden = false
+          if (!tagMounted) {
+            tagRoot.render(h(TagFilterButton))
+            tagMounted = true
+          }
+        }
+
+        /**
+         * Menu placement replaces the section label with the active tag, so the
+         * current filter is visible without a permanent bar.
+         */
+        function renderChips() {
+          const tag = effectivePlacement() === 'menu' && filterTag !== null ? tagOf(filterTag) : undefined
+          if (tag === undefined) {
+            if (chipHost !== null && (chipHost.childElementCount > 0 || chipSignature !== '')) {
+              withoutObserver(() => chipHost.replaceChildren())
+              chipSignature = ''
+            }
+            return
+          }
+          const host = ensureChipHost()
+          if (host === null) return
+          const signature = [tag.id, tag.label, tag.color].join('\u0000')
+          if (signature === chipSignature && host.childElementCount > 0) return
+          chipSignature = signature
+          const chip = document.createElement('span')
+          chip.className = 'dsh-tag-chip'
+          chip.style.setProperty('--dsh-tag-chip-bg', textColor(tag.color))
+          const text = document.createElement('span')
+          text.className = 'dsh-tag-chipLabel'
+          text.textContent = tag.label
+          text.title = tag.label
+          const remove = document.createElement('button')
+          remove.type = 'button'
+          remove.className = 'dsh-tag-chipRemove'
+          remove.textContent = '×'
+          remove.setAttribute('aria-label', t('clearFilter'))
+          remove.title = t('clearFilter')
+          remove.addEventListener('click', (event) => {
+            event.stopPropagation()
+            clearFilter()
+          })
+          chip.append(text, remove)
+          withoutObserver(() => host.replaceChildren(chip))
+        }
+
         /** Rebuild the colour blocks only when the tag list or the selection changed. */
         function renderFilter() {
-          if (!state.settings.showFilter) {
-            // A hidden bar must not keep filtering: drop the selection and the
-            // CSS rules it generated, otherwise rows stay hidden with no way
-            // back to the full list.
+          renderChips()
+          renderTagButton()
+          const placement = effectivePlacement()
+          if (placement === 'hidden') {
+            // A hidden filter must not keep filtering: drop the selection and
+            // the CSS rules it generated, otherwise rows stay hidden with no
+            // way back to the full list.
             if (filterTag !== null || autoExpanded.size > 0 || autoRevealed.size > 0) {
               resetFilter()
               filterSignature = ''
               filterStyle.textContent = ''
             }
             if (filterWrap !== null) filterWrap.hidden = true
+            if (filterBar !== null) filterBar.hidden = true
             if (filterEmpty !== null) filterEmpty.hidden = true
+            return
+          }
+          if (isRail()) {
+            // Rail mode has no workspace list. Drop the hiding rules so an
+            // active filter cannot leave rows hidden while the controls are
+            // out of reach; reapply them when the wide list returns.
+            if (filterStyle.textContent !== '') filterStyle.textContent = ''
+            if (filterWrap !== null) {
+              filterWrap.hidden = true
+              if (filterBar !== null) filterBar.hidden = true
+              if (filterEmpty !== null) filterEmpty.hidden = true
+            }
             return
           }
           if (filterWrap === null) return
           const tags = state.tags
           filterWrap.hidden = tags.length === 0
+          filterBar.hidden = placement !== 'bar' || tags.length === 0
           if (tags.length === 0) {
             if (filterSignature !== '') {
               filterSignature = ''
@@ -853,12 +1123,25 @@ body[data-ds-dark-theme]{
           })
           withoutObserver(() => filterBar.replaceChildren(all, ...blocks))
         }
-        /** The session list's scroll container and the node to insert the bar before. */
+        /** The workspace list area and the node to insert the bar before. */
         function filterAnchor() {
-          // Workspace rows are also present when every group is collapsed, so the
-          // bar can be mounted even before a single session row is rendered.
+          // The workspace list carries a stable marker (or its class fallback);
+          // prefer it over scanning rows so an empty or foreign
+          // `data-row-key="empty"` cannot host the bar in another region.
+          const listArea = workspaceListArea()
+          if (listArea !== null) {
+            // The bar must not depend on the header: a changed header should
+            // only cost the menu/chip, not the whole filter.
+            const parent = listArea.parentElement
+            return parent === null ? null : { parent, before: listArea }
+          }
+          // Older hosts: workspace rows are also present when every group is
+          // collapsed, so the bar can mount before a single session row.
           const rows = document.querySelectorAll('[data-row-key^="session:"], [data-row-key^="workspace:"], [data-row-key="empty"]')
-          if (rows.length === 0) return null
+          if (rows.length === 0) {
+            if (state.loaded) warnMissingAnchor('workspace list area not found; the tag filter cannot mount')
+            return null
+          }
           let node = rows[0]
           while (node !== null && node !== document.body) {
             const overflow = getComputedStyle(node).overflowY
@@ -1067,6 +1350,12 @@ body[data-ds-dark-theme]{
          * an active filter never leaves a column of empty sections behind.
          */
         function applyFilter() {
+          if (isRail()) {
+            // The rail has no list rows; do not leave hidden-row rules behind.
+            if (filterStyle.textContent !== '') filterStyle.textContent = ''
+            if (filterEmpty !== null) filterEmpty.hidden = true
+            return
+          }
           const activeTag = filterTag === null ? undefined : tagOf(filterTag)
           if (activeTag === undefined) {
             if (filterStyle.textContent !== '') filterStyle.textContent = ''
@@ -1133,8 +1422,60 @@ body[data-ds-dark-theme]{
           filterTimer = window.setTimeout(() => {
             filterTimer = 0
             mountFilter()
+            // The header can exist before any session/workspace row, so the
+            // injected tag button and chip must not depend on the list anchor.
+            renderTagButton()
+            renderChips()
             applyFilter()
           }, 50)
+        }
+
+        /**
+         * Keep the mutation observer on the sidebar's workspace region, never
+         * the whole document. Resize events cover the wide/rail switch; a
+         * bootstrap interval only runs until that region first appears.
+         */
+        function filterObserverTargetNode() {
+          const list = workspaceListArea()
+          if (list !== null) {
+            const root = list.parentElement
+            const region = root?.parentElement
+            return region !== null && region !== undefined && region !== document.body ? region : root
+          }
+          return document.querySelector('[data-sidebar-scrollport]')
+        }
+
+        function observeFilterTarget() {
+          if (filterObserver === null) return false
+          const target = filterObserverTargetNode()
+          if (target !== filterObserverTarget) {
+            filterObserver.disconnect()
+            if (filterResizeObserver !== null) filterResizeObserver.disconnect()
+            filterObserverTarget = target
+            if (target !== null) {
+              filterObserver.observe(target, { childList: true, subtree: true })
+              if (filterResizeObserver !== null) filterResizeObserver.observe(target)
+              scheduleFilter()
+            }
+          }
+          const rail = isRail()
+          if (lastRailState !== null && lastRailState !== rail) scheduleFilter()
+          lastRailState = rail
+          if (filterBootstrapTimer !== 0 && target !== null) {
+            window.clearInterval(filterBootstrapTimer)
+            filterBootstrapTimer = 0
+          }
+          return target !== null
+        }
+
+        function onFilterMutation() {
+          observeFilterTarget()
+          scheduleFilter()
+        }
+
+        function onFilterResize() {
+          observeFilterTarget()
+          scheduleFilter()
         }
 
         async function refresh() {
@@ -1413,8 +1754,26 @@ body[data-ds-dark-theme]{
             if (!availableColors.includes(color)) setColor(availableColors[0] ?? '')
           }, [snapshot.tags, color])
 
-          const toggleFilter = (next) => {
-            void filterTask.run(() => request('PATCH', '/settings', { showFilter: next }))
+          const setPlacement = (next) => {
+            if (snapshot.settings.filterPlacement === next) return
+            void filterTask.run(() => request('PATCH', '/settings', { filterPlacement: next }))
+          }
+
+          const placementOptions = [['bar', 'filterBar'], ['menu', 'filterMenu'], ['hidden', 'filterHidden']]
+          const movePlacement = (event) => {
+            if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key)) return
+            event.preventDefault()
+            const current = placementOptions.findIndex(([value]) => value === snapshot.settings.filterPlacement)
+            const next = event.key === 'Home'
+              ? 0
+              : event.key === 'End'
+                ? placementOptions.length - 1
+                : event.key === 'ArrowLeft' || event.key === 'ArrowUp'
+                  ? (current <= 0 ? placementOptions.length - 1 : current - 1)
+                  : (current >= placementOptions.length - 1 ? 0 : current + 1)
+            setPlacement(placementOptions[next][0])
+            const buttons = event.currentTarget.parentElement?.querySelectorAll('button')
+            buttons?.[next]?.focus()
           }
 
           const create = () => {
@@ -1431,17 +1790,28 @@ body[data-ds-dark-theme]{
               h('h2', { className: 'dsh-tag-settingsTitle' }, TITLE)),
             h('div', { className: 'dsh-tag-switchRow' },
               h('div', { className: 'dsh-tag-switchText' },
-                h('div', { className: 'dsh-tag-switchTitle' }, t('showFilter')),
+                h('div', { className: 'dsh-tag-switchTitle' }, t('filterPlacement')),
                 h('div', { className: 'dsh-tag-switchDesc' }, t('filterDesc')),
                 settingsError
                   ? h('div', { className: 'dsh-tag-error', role: 'alert' }, t('filterFailed'))
                   : null),
-              h(Switch, {
-                checked: snapshot.settings.showFilter,
-                disabled: settingsBusy,
-                label: t('showFilter'),
-                onChange: toggleFilter,
-              })),
+              h('div', {
+                className: 'dsh-tag-placement',
+                role: 'radiogroup',
+                'aria-label': t('filterPlacement'),
+              },
+              placementOptions.map(([value, key]) =>
+                h('button', {
+                  key: value,
+                  type: 'button',
+                  role: 'radio',
+                  'aria-checked': snapshot.settings.filterPlacement === value,
+                  className: 'dsh-tag-placementOption' + (snapshot.settings.filterPlacement === value ? ' is-active' : ''),
+                  tabIndex: snapshot.settings.filterPlacement === value ? 0 : -1,
+                  disabled: settingsBusy,
+                  onKeyDown: movePlacement,
+                  onClick: () => setPlacement(value),
+                }, t(key))))),
             createTask.error === null ? null : h('p', { className: 'dsh-tag-error' }, createTask.error),
             snapshot.error === null ? null : h('p', { className: 'dsh-tag-error' }, snapshot.error),
             snapshot.tags.length === 0
@@ -1491,6 +1861,182 @@ body[data-ds-dark-theme]{
               : availableColors.length === 0
                 ? h('p', { className: 'dsh-tag-hint' }, t('noColors'))
                 : null)
+        }
+
+        /**
+         * Plugin-owned tag filter entry beside the view-options button. The
+         * menu reuses the shared primitive, so keyboard and focus behavior
+         * match the native header menus without changing DSH.
+         */
+        function CheckIcon() {
+          return h('svg', {
+            width: 14,
+            height: 14,
+            viewBox: '0 0 16 16',
+            className: 'dsh-tag-menuCheck',
+            'aria-hidden': 'true',
+          }, h('path', {
+            d: 'M3.5 8.5l3 3 6-6',
+            fill: 'none',
+            stroke: 'currentColor',
+            strokeWidth: 1.4,
+            strokeLinecap: 'round',
+            strokeLinejoin: 'round',
+          }))
+        }
+
+        /**
+         * Small portalled popup. It mirrors the menu primitive's keyboard and
+         * dismissal behavior without depending on Harness Client packages.
+         */
+        function TagFilterMenu({ tags, activeId, anchorRef, onClose, onSelect }) {
+          const menuRef = React.useRef(null)
+          const [position, setPosition] = React.useState(null)
+
+          const place = React.useCallback(() => {
+            const anchor = anchorRef.current
+            if (anchor === null) return
+            const rect = anchor.getBoundingClientRect()
+            const menu = menuRef.current
+            const width = menu === null ? 220 : menu.offsetWidth
+            const height = menu === null ? Math.max(40, tags.length * 30 + 8) : menu.offsetHeight
+            const margin = 8
+            const left = Math.max(margin, Math.min(rect.right - width, window.innerWidth - width - margin))
+            const below = rect.bottom + 4
+            const top = below + height <= window.innerHeight - margin
+              ? below
+              : Math.max(margin, rect.top - height - 4)
+            setPosition({ left, top })
+          }, [anchorRef, tags.length])
+
+          React.useLayoutEffect(() => { place() }, [place])
+
+          React.useEffect(() => {
+            const onScroll = () => place()
+            window.addEventListener('resize', onScroll)
+            window.addEventListener('scroll', onScroll, true)
+            return () => {
+              window.removeEventListener('resize', onScroll)
+              window.removeEventListener('scroll', onScroll, true)
+            }
+          }, [place])
+
+          React.useEffect(() => {
+            const selected = menuRef.current?.querySelector('[aria-checked="true"]') ?? menuRef.current?.querySelector('button')
+            selected?.focus({ preventScroll: true })
+          }, [])
+
+          React.useEffect(() => {
+            const onPointerDown = (event) => {
+              if (!(event.target instanceof Node)) return
+              if (menuRef.current?.contains(event.target) === true) return
+              if (anchorRef.current?.contains(event.target) === true) return
+              onClose()
+            }
+            const onKeyDown = (event) => {
+              if (event.key !== 'Escape') return
+              event.preventDefault()
+              event.stopPropagation()
+              onClose()
+              anchorRef.current?.focus()
+            }
+            document.addEventListener('pointerdown', onPointerDown)
+            document.addEventListener('keydown', onKeyDown, true)
+            return () => {
+              document.removeEventListener('pointerdown', onPointerDown)
+              document.removeEventListener('keydown', onKeyDown, true)
+            }
+          }, [anchorRef, onClose])
+
+          const onKeyDown = (event) => {
+            if (event.key === 'Tab') {
+              event.preventDefault()
+              event.stopPropagation()
+              onClose()
+              anchorRef.current?.focus()
+              return
+            }
+            if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return
+            const rows = Array.from(menuRef.current?.querySelectorAll('button[role="menuitemradio"]') ?? [])
+            if (rows.length === 0) return
+            event.preventDefault()
+            event.stopPropagation()
+            const current = rows.indexOf(document.activeElement)
+            const next = event.key === 'Home'
+              ? 0
+              : event.key === 'End'
+                ? rows.length - 1
+                : event.key === 'ArrowDown'
+                  ? (current < 0 ? 0 : (current + 1) % rows.length)
+                  : (current < 0 ? rows.length - 1 : (current - 1 + rows.length) % rows.length)
+            rows[next].focus()
+          }
+
+          const menu = h('div', {
+            ref: menuRef,
+            id: 'dsh-tag-filter-menu',
+            className: 'dsh-tag-filterMenu',
+            role: 'menu',
+            'aria-label': t('filterByTag'),
+            style: position === null
+              ? { visibility: 'hidden', left: 0, top: 0 }
+              : { left: position.left, top: position.top },
+            onKeyDown,
+          },
+          h('div', { className: 'dsh-tag-menuSection', role: 'presentation' }, t('filterByTag')),
+          tags.map(tag => {
+            const active = tag.id === activeId
+            return h('button', {
+              key: tag.id,
+              type: 'button',
+              role: 'menuitemradio',
+              'aria-checked': active,
+              className: 'dsh-tag-filterMenuItem dsh-tag-menuRow',
+              onClick: () => {
+                onSelect(tag.id)
+                anchorRef.current?.focus()
+              },
+            },
+            h(Dot, { color: tag.color, className: 'dsh-tag-menuDot' }),
+            h('span', { className: 'dsh-tag-menuRowLabel' }, tag.label),
+            active ? h(CheckIcon, null) : null)
+          }))
+          return createPortal(menu, document.body)
+        }
+
+        function TagFilterButton() {
+          const snapshot = React.useSyncExternalStore(subscribe, getState)
+          React.useSyncExternalStore(subscribeFilter, getFilterVersion)
+          const [open, setOpen] = React.useState(false)
+          const buttonRef = React.useRef(null)
+          const activeTag = filterTag === null ? undefined : snapshot.tags.find(tag => tag.id === filterTag)
+          if (snapshot.tags.length === 0) return null
+          return h(React.Fragment, null,
+            h('button', {
+              ref: buttonRef,
+              type: 'button',
+              className: 'dsh-tag-menuButton' + (activeTag !== undefined ? ' is-active' : ''),
+              'aria-label': t('filterTitle'),
+              'aria-haspopup': 'menu',
+              'aria-expanded': open,
+              'aria-controls': open ? 'dsh-tag-filter-menu' : undefined,
+              title: t('filterTitle'),
+              style: activeTag === undefined ? undefined : {
+                color: textColor(activeTag.color),
+                background: tint(swatch(activeTag.color), 0.14),
+              },
+              onClick: () => setOpen(value => !value),
+            }, h(TagIcon, { size: 16, active: activeTag !== undefined })),
+            open ? h(TagFilterMenu, {
+              tags: snapshot.tags,
+              activeId: filterTag,
+              anchorRef: buttonRef,
+              onClose: () => setOpen(false),
+              onSelect: (tagId) => {
+                selectFilter(tagId)
+                setOpen(false)
+              },
+            }) : null)
         }
 
         function HoverTag({ sessionId }) {
@@ -1573,8 +2119,14 @@ body[data-ds-dark-theme]{
         }, 'dsh-tag: mark read on open')
 
         ctx.effect(() => {
-          filterObserver = new MutationObserver(scheduleFilter)
-          filterObserver.observe(document.body, { childList: true, subtree: true })
+          filterObserver = new MutationObserver(onFilterMutation)
+          if (typeof ResizeObserver === 'function') filterResizeObserver = new ResizeObserver(onFilterResize)
+          if (!observeFilterTarget()) {
+            filterBootstrapTimer = window.setInterval(observeFilterTarget, 1000)
+          }
+          filterWatchdogTimer = window.setInterval(() => {
+            if (filterObserverTarget === null || !filterObserverTarget.isConnected) observeFilterTarget()
+          }, 5000)
           scheduleFilter()
           // A manual toggle of a group we opened is respected; clearing the
           // filter must not undo a choice the user just made.
@@ -1618,6 +2170,7 @@ body[data-ds-dark-theme]{
               }
               return
             }
+            observeFilterTarget()
             void refresh()
             connect()
           }
@@ -1628,9 +2181,23 @@ body[data-ds-dark-theme]{
             disposed = true
             document.removeEventListener('visibilitychange', onVisibility)
             document.removeEventListener('click', rowClick, true)
+            if (filterBootstrapTimer !== 0) {
+              window.clearInterval(filterBootstrapTimer)
+              filterBootstrapTimer = 0
+            }
+            if (filterWatchdogTimer !== 0) {
+              window.clearInterval(filterWatchdogTimer)
+              filterWatchdogTimer = 0
+            }
+            if (filterResizeObserver !== null) {
+              filterResizeObserver.disconnect()
+              filterResizeObserver = null
+            }
             if (filterObserver !== null) {
               filterObserver.disconnect()
               filterObserver = null
+              filterObserverTarget = null
+              lastRailState = null
             }
             if (filterTimer !== 0) {
               window.clearTimeout(filterTimer)
@@ -1642,6 +2209,20 @@ body[data-ds-dark-theme]{
               filterBar = null
               filterEmpty = null
               emptyTitle = null
+            }
+            if (chipHost !== null) {
+              chipHost.remove()
+              chipHost = null
+              chipSignature = ''
+            }
+            if (tagRoot !== null) {
+              tagRoot.unmount()
+              tagRoot = null
+              tagMounted = false
+            }
+            if (tagHost !== null) {
+              tagHost.remove()
+              tagHost = null
             }
             filterStyle.textContent = ''
             if (source !== undefined) {

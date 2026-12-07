@@ -19,7 +19,7 @@ const NAMED_COLORS = new Set([
 ])
 const MAX_TAGS = 10
 const MAX_READS = 500
-const STATE_VERSION = 3
+const STATE_VERSION = 4
 
 /**
  * Business-oriented defaults; IDs stay stable so assignments survive renames.
@@ -72,7 +72,7 @@ export interface TagStore {
   updateTag(id: string, patch: TagPatch): Tag
   deleteTag(id: string): void
   assign(kind: 'session' | 'workspace', targetId: string, tagId: string | null, path?: string): void
-  updateSettings(patch: { showFilter?: unknown }): TagSettings
+  updateSettings(patch: { showFilter?: unknown; filterPlacement?: unknown }): TagSettings
   /** Current read watermarks, newest first is not required. */
   reads(): Record<string, ReadEntry>
   /** Apply one explicit read/unread change and return the stored entry. */
@@ -232,14 +232,28 @@ export function openStore(
     save({ ...state, workspaces })
   }
 
-  const updateSettings = (patch: { showFilter?: unknown }): TagSettings => {
+  const updateSettings = (patch: { showFilter?: unknown; filterPlacement?: unknown }): TagSettings => {
     const next: TagSettings = { ...state.settings }
+    let placementChanged = false
+    if (patch.filterPlacement !== undefined) {
+      if (patch.filterPlacement !== 'bar' && patch.filterPlacement !== 'menu' && patch.filterPlacement !== 'hidden') {
+        throw new HttpError(400, 'bad-settings', 'filterPlacement must be "bar", "menu" or "hidden"')
+      }
+      next.filterPlacement = patch.filterPlacement
+      placementChanged = true
+    }
+    // Old clients still send the bar toggle; keep the two fields consistent.
     if (patch.showFilter !== undefined) {
       if (typeof patch.showFilter !== 'boolean') {
         throw new HttpError(400, 'bad-settings', 'showFilter must be a boolean')
       }
-      next.showFilter = patch.showFilter
+      if (!placementChanged) {
+        next.filterPlacement = patch.showFilter
+          ? (next.filterPlacement === 'hidden' ? 'bar' : next.filterPlacement)
+          : 'hidden'
+      }
     }
+    next.showFilter = next.filterPlacement !== 'hidden'
     save({ ...state, settings: next })
     return { ...next }
   }
@@ -397,12 +411,14 @@ function capReads(reads: Record<string, ReadEntry>): Record<string, ReadEntry> {
   return Object.fromEntries(entries.sort((left, right) => right[1].at - left[1].at).slice(0, MAX_READS))
 }
 
-/** Settings are additive: an older file simply lacks them. */
+/** Settings are additive: an older file only has the boolean bar toggle. */
 function normalizeSettings(value: unknown): TagSettings {
   if (!isRecord(value)) return { ...DEFAULT_SETTINGS }
-  return {
-    showFilter: typeof value.showFilter === 'boolean' ? value.showFilter : DEFAULT_SETTINGS.showFilter,
-  }
+  const placement = value.filterPlacement
+  const filterPlacement = placement === 'bar' || placement === 'menu' || placement === 'hidden'
+    ? placement
+    : value.showFilter === false ? 'hidden' : DEFAULT_SETTINGS.filterPlacement
+  return { filterPlacement, showFilter: filterPlacement !== 'hidden' }
 }
 
 function normalizeTags(value: unknown): PersistedTag[] | undefined {

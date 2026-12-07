@@ -1,18 +1,23 @@
 /** Wire contract shared by the host, the web client and paired phones. */
 
-export const PROTOCOL_VERSION = 3
+export const PROTOCOL_VERSION = 4
 export const BODY_LIMIT = 32 * 1024
+
+/** Where the tag filter UI lives; `hidden` also disables filtering. */
+export type FilterPlacement = 'bar' | 'menu' | 'hidden'
 
 /**
  * Interface preferences stored with the tags so every client renders the same
  * sidebar. Missing fields fall back to the defaults on read.
  */
 export interface TagSettings {
-  /** Render the tag colour filter bar above the session list. */
+  /** Where the tag filter appears. */
+  filterPlacement: FilterPlacement
+  /** Legacy mirror for clients that only know the bar toggle. */
   showFilter: boolean
 }
 
-export const DEFAULT_SETTINGS: TagSettings = { showFilter: true }
+export const DEFAULT_SETTINGS: TagSettings = { filterPlacement: 'bar', showFilter: true }
 
 export interface Tag {
   id: string

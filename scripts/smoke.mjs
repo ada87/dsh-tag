@@ -97,9 +97,9 @@ try {
     assert.deepEqual(response.json.tags.map(tag => tag.id), ['design', 'code', 'ops', 'temp'])
     assert.deepEqual(response.json.sessions, {})
     assert.deepEqual(response.json.workspaces, [])
-    assert.equal(response.json.version, 3)
+    assert.equal(response.json.version, 4)
     assert.deepEqual(response.json.reads, {}, 'nothing is read before a Session is touched')
-    assert.deepEqual(response.json.settings, { showFilter: true }, 'the filter bar is on by default')
+    assert.deepEqual(response.json.settings, { filterPlacement: 'bar', showFilter: true }, 'the filter bar is on by default')
   }
 
   {
@@ -118,11 +118,27 @@ try {
   }
 
   {
-    const response = await call(route, 'PATCH', '/tags/settings', { showFilter: false })
-    assert.equal(response.status, 200)
-    assert.equal(response.json.snapshot.settings.showFilter, false)
+    const menu = await call(route, 'PATCH', '/tags/settings', { filterPlacement: 'menu' })
+    assert.equal(menu.status, 200)
+    assert.deepEqual(menu.json.snapshot.settings, { filterPlacement: 'menu', showFilter: true })
+
+    const hidden = await call(route, 'PATCH', '/tags/settings', { filterPlacement: 'hidden' })
+    assert.deepEqual(hidden.json.snapshot.settings, { filterPlacement: 'hidden', showFilter: false })
+
+    const legacyOn = await call(route, 'PATCH', '/tags/settings', { showFilter: true })
+    assert.deepEqual(legacyOn.json.snapshot.settings, { filterPlacement: 'bar', showFilter: true }, 'old clients turn the bar back on')
+
+    const legacyOff = await call(route, 'PATCH', '/tags/settings', { showFilter: false })
+    assert.deepEqual(legacyOff.json.snapshot.settings, { filterPlacement: 'hidden', showFilter: false })
+
     const reread = await call(route, 'GET', '/tags')
-    assert.equal(reread.json.settings.showFilter, false, 'the setting survives a fresh read')
+    assert.deepEqual(reread.json.settings, { filterPlacement: 'hidden', showFilter: false }, 'the setting survives a fresh read')
+  }
+
+  {
+    const response = await call(route, 'PATCH', '/tags/settings', { filterPlacement: 'sidebar' })
+    assert.equal(response.status, 400, 'filterPlacement must be bar, menu or hidden')
+    assert.equal(response.json.error.code, 'bad-settings')
   }
 
   {
@@ -235,6 +251,7 @@ try {
     assert.equal(state.workspaces.ws1.tagId, 'code')
     assert.equal(state.sessions.s1, undefined)
     assert.equal(state.settings.showFilter, false, 'settings persist with the state')
+    assert.equal(state.settings.filterPlacement, 'hidden', 'the placement persists with the state')
   }
 
   console.log('dsh-tag host smoke: ok')

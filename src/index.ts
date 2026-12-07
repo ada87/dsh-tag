@@ -135,6 +135,7 @@ function createHandler(
           const input = await readBody(req)
           const settings = store.updateSettings({
             ...(input.showFilter === undefined ? {} : { showFilter: input.showFilter }),
+            ...(input.filterPlacement === undefined ? {} : { filterPlacement: input.filterPlacement }),
           })
           sendState(res, store, hub, 200, { settings })
           return

@@ -1,20 +1,26 @@
 {
   "plugin": "dsh-tag",
   "dshRange": ">=0.2.2-rc.1 <0.3.0",
-  "protocol": 3,
+  "protocol": 4,
   "appMin": "0.1.0",
   "entries": [
     {
       "dsh": "0.2.2-rc.1",
       "result": "pass",
       "testedAt": "2026-11-17",
-      "notes": "Sidebar colours, filter bar, reads shared with the phone."
+      "notes": "Sidebar colours, filter bar, reads shared with the phone. Menu placement falls back to the bar on this older header DOM."
     },
     {
       "dsh": "0.2.2-rc.3",
       "result": "pending",
       "testedAt": null,
       "notes": "Additive API only; runtime matrix pending."
+    },
+    {
+      "dsh": "0.2.2-rc.5",
+      "result": "pass",
+      "testedAt": "2026-12-07",
+      "notes": "Desktop runtime; Host + client, menu button, chip and fallback verified manually."
     }
   ]
 }
