@@ -4,7 +4,7 @@
 
 [![npm version](https://img.shields.io/npm/v/dsh-tag?color=3d7bfd)](https://www.npmjs.com/package/dsh-tag)
 [![license](https://img.shields.io/npm/l/dsh-tag?color=3d7bfd)](https://github.com/ada87/dsh-tag/blob/main/LICENSE)
-[![dsh](https://img.shields.io/badge/dsh-0.2.x-3d7bfd)](https://github.com/ada87/dsh-tag/blob/main/docs/COMPATIBILITY.md)
+[![dsh](https://img.shields.io/badge/dsh-0.2.x--0.3.x-3d7bfd)](https://github.com/ada87/dsh-tag/blob/main/docs/COMPATIBILITY.md)
 
 1. 给 DeepSeek Harness 的会话和工作区加彩色标签。
 2. 支持按标签，对页面上的会话和工作区进行过滤。

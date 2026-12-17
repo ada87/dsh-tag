@@ -15,7 +15,7 @@ Repository-only notes for the `dsh-tag` release. The YAML entry and the package 
 | License | MIT (`LICENSE`) |
 | Repository | https://github.com/ada87/dsh-tag |
 | Topics | `dsh-plugin`, `deepseek-harness`, `dsh`, `plugin`, `tags`, `sidebar`, `filter` |
-| `engines.dsh` | `>=0.2.2-rc.1 <0.3.0` |
+| `engines.dsh` | `>=0.2.2-rc.1 <0.4.0-0` |
 
 ## 1. dsh-plugin.org (Hub)
 

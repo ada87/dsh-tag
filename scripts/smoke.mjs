@@ -88,6 +88,7 @@ try {
   assert.equal(routes.length, 1, 'one prefix route')
   assert.equal(routes[0].kind, 'prefix')
   assert.equal(routes[0].path, '/tags')
+  assert.equal(routes[0].auth, 'anonymous', 'dsh 0.3 route registration keeps reads public')
   const route = routes[0]
 
   {
@@ -252,6 +253,56 @@ try {
     assert.equal(state.sessions.s1, undefined)
     assert.equal(state.settings.showFilter, false, 'settings persist with the state')
     assert.equal(state.settings.filterPlacement, 'hidden', 'the placement persists with the state')
+  }
+
+  {
+    const modernRoutes = []
+    const modernEffects = []
+    let admitted = 0
+    const modernCtx = {
+      webServer: {
+        register(route) {
+          modernRoutes.push(route)
+          return () => {}
+        },
+        getOrigin: () => 'http://127.0.0.1:3099',
+      },
+      effect(fn, label) {
+        modernEffects.push({ label, dispose: fn() })
+      },
+      get(name) {
+        if (name === 'workspaceRegistry') return { list: () => [] }
+        return undefined
+      },
+      inject(deps, callback) {
+        assert.deepEqual(deps, ['connection', 'connection.authentication'])
+        callback({
+          get(name) {
+            if (name !== 'connection') return undefined
+            return {
+              admit() {
+                admitted += 1
+                return { peer: {} }
+              },
+            }
+          },
+        })
+        return Promise.resolve()
+      },
+    }
+    await apply(modernCtx)
+    assert.equal(modernRoutes.length, 1)
+    assert.equal(modernRoutes[0].auth, 'anonymous')
+    const response = await call(
+      modernRoutes[0],
+      'PUT',
+      '/tags/sessions/modern',
+      { tagId: 'design' },
+      { remoteAddress: '10.0.0.9' },
+    )
+    assert.equal(response.status, 200, 'remote write uses the injected modern connection')
+    assert.ok(admitted > 0, 'connection.admit was called through the modern resolver')
+    for (const item of modernEffects) item.dispose?.()
   }
 
   console.log('dsh-tag host smoke: ok')

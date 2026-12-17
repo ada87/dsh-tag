@@ -31,6 +31,8 @@ export interface WebRoute {
   kind: 'exact' | 'prefix'
   path: string
   handler: (req: HostRequest, res: HostResponse) => void | Promise<void>
+  /** dsh 0.3+ defaults routes to `required`; dsh-tag keeps reads public and checks writes itself. */
+  auth?: 'anonymous'
 }
 
 export interface WebService {
@@ -52,6 +54,8 @@ export interface HostContext {
   webServer?: WebService
   effect(fn: () => void | (() => void), label?: string): unknown
   get(name: string): unknown
+  /** Cordis optional child context; used for dsh 0.3's connection.authentication sub-service. */
+  inject?(deps: string[], callback: (scope: HostContext) => void): unknown
   /** Cordis reflection: expose an in-process service to other plugins. */
   provide?(name: string, value: unknown): void
 }

@@ -11,6 +11,7 @@ import {
   sseSend,
 } from './http.js'
 import type {
+  ConnectionService,
   HostContext,
   HostRequest,
   HostResponse,
@@ -51,7 +52,31 @@ export async function apply(ctx: HostContext): Promise<void> {
   const stateFile = join(home, 'state', 'dsh-tag.json')
   const store = openStore(stateFile, workspacePath)
   const hub = new SseHub()
-  const handler = createHandler(ctx, store, hub)
+
+  // dsh 0.3 resolves the `connection.authentication` sub-service from the
+  // calling context, so obtain a connection bound to a context that injects it.
+  // dsh 0.2 has no such service: the child stays inactive and the legacy
+  // lookup below keeps working unchanged.
+  const legacyConnection = safeConnection(ctx)
+  let modernConnection: ConnectionService | undefined
+  if (typeof ctx.inject === 'function') {
+    try {
+      const fiber = ctx.inject(['connection', 'connection.authentication'], (scope) => {
+        const candidate = safeConnection(scope)
+        if (candidate !== undefined) modernConnection = candidate
+      })
+      if (fiber !== null && typeof fiber === 'object' && typeof (fiber as { then?: unknown }).then === 'function') {
+        void Promise.resolve(fiber as PromiseLike<unknown>).catch(() => undefined)
+      }
+    } catch {
+      // Synthetic or older hosts keep the legacy connection path.
+    }
+  }
+  const connection = (): ConnectionService | undefined => {
+    if (modernConnection !== undefined) return modernConnection
+    return legacyConnection ?? safeConnection(ctx)
+  }
+  const handler = createHandler(ctx, store, hub, connection)
 
   // dsh-door authenticates phone requests and forwards read changes here, so
   // the tag snapshot stays the single source of truth for colours and unread.
@@ -70,7 +95,7 @@ export async function apply(ctx: HostContext): Promise<void> {
   } satisfies TagService)
 
   ctx.effect(() => {
-    const dispose = webServer.register({ kind: 'prefix', path: BASE_PATH, handler })
+    const dispose = webServer.register({ kind: 'prefix', path: BASE_PATH, auth: 'anonymous', handler })
     console.log(`[dsh-tag] listening at ${BASE_PATH} (${stateFile})`)
     return () => {
       hub.closeAll()
@@ -83,6 +108,7 @@ function createHandler(
   ctx: HostContext,
   store: TagStore,
   hub: SseHub,
+  connection: () => ConnectionService | undefined,
 ): (req: HostRequest, res: HostResponse) => Promise<void> {
   return async (req, res) => {
     try {
@@ -122,7 +148,7 @@ function createHandler(
       }
 
       // Writes ----------------------------------------------------------------
-      assertTrusted(ctx, req)
+      assertTrusted(ctx, req, connection)
 
       if (method === 'POST' && segments.length === 0) {
         const input = await readBody(req)
@@ -297,6 +323,15 @@ class SseHub {
       }
     }
     this.clients.clear()
+  }
+}
+
+function safeConnection(ctx: HostContext): ConnectionService | undefined {
+  try {
+    const value = ctx.get('connection')
+    return typeof value === 'object' && value !== null ? value as ConnectionService : undefined
+  } catch {
+    return undefined
   }
 }
 

@@ -71,10 +71,12 @@ Reads are public. Writes require a same-origin browser request, a loopback addre
 ## Compatibility
 
 ```json
-"engines": { "dsh": ">=0.2.2-rc.1 <0.3.0" }
+"engines": { "dsh": ">=0.2.2-rc.1 <0.4.0-0" }
 ```
 
 DSH enforces this field through semver (prereleases included), so it is a real gate. The floor is the version this plugin is developed and tested against. The desktop app and the `dsh` CLI on PATH can be different builds; test menu placement against the desktop runtime, not a standalone older CLI.
+
+On dsh 0.3+ the `/tags` route registers with `auth: 'anonymous'` so dsh-tag keeps its own public-read and write-check policy (dsh 0.3 otherwise defaults WebServer routes to required browser authentication), and remote write admission resolves `connection` through a context that injects `connection.authentication`. On dsh 0.2.x those fields are ignored and the legacy route and connection calls continue to work unchanged.
 
 Most of the coupling is in the browser side: `locale`, `contextMenus`, `slots`, and the `workspaces` / `sessions` snapshots for the cascade filter. Menu placement injects a plugin-owned tag button before the header actions, using the stable `data-sidebar-workspace-header` marker when present and the header class on older builds, then opens a plugin-owned menu; it does not need a DSH slot or a Harness Client package. A host where neither anchor is found keeps the colour bar so the filter never disappears. Title coloring and filtering also depend on internal DOM attributes (`data-row-key`, `[class*="_title"]`, and the workspace header marker for the active chip). When the optional services are missing, the filter degrades to the rows currently rendered; when a slot is absent, that entry never appears.
 

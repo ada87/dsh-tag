@@ -4,7 +4,7 @@
 
 [![npm version](https://img.shields.io/npm/v/dsh-tag?color=3d7bfd)](https://www.npmjs.com/package/dsh-tag)
 [![license](https://img.shields.io/npm/l/dsh-tag?color=3d7bfd)](https://github.com/ada87/dsh-tag/blob/main/LICENSE)
-[![dsh](https://img.shields.io/badge/dsh-0.2.x-3d7bfd)](https://github.com/ada87/dsh-tag/blob/main/docs/COMPATIBILITY.md)
+[![dsh](https://img.shields.io/badge/dsh-0.2.x--0.3.x-3d7bfd)](https://github.com/ada87/dsh-tag/blob/main/docs/COMPATIBILITY.md)
 
 1. Etiquetas de color para las sesiones y los espacios de trabajo de DeepSeek Harness.
 2. Filtra por etiqueta las sesiones y los espacios de trabajo que hay en pantalla.

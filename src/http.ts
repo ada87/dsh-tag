@@ -92,10 +92,19 @@ export function checkOrigin(req: HostRequest): void {
  * Reads are public like the reference plugin; mutations require a same-origin
  * browser request, loopback, or a dsh connection admitted by the Host.
  */
-export function isTrusted(ctx: HostContext, req: HostRequest): boolean {
+export function isTrusted(
+  ctx: HostContext,
+  req: HostRequest,
+  connectionResolver?: () => ConnectionService | undefined,
+): boolean {
   if (originOk(req)) return true
   if (isLoopback(clientAddress(req))) return true
-  const connection = ctx.get('connection') as ConnectionService | undefined
+  let connection: ConnectionService | undefined
+  try {
+    connection = connectionResolver?.() ?? (ctx.get('connection') as ConnectionService | undefined)
+  } catch {
+    connection = undefined
+  }
   if (connection !== undefined && typeof connection.admit === 'function') {
     try {
       if (connection.admit({ headers: req.headers }).peer !== undefined) return true
@@ -106,8 +115,12 @@ export function isTrusted(ctx: HostContext, req: HostRequest): boolean {
   return false
 }
 
-export function assertTrusted(ctx: HostContext, req: HostRequest): void {
-  if (!isTrusted(ctx, req)) {
+export function assertTrusted(
+  ctx: HostContext,
+  req: HostRequest,
+  connectionResolver?: () => ConnectionService | undefined,
+): void {
+  if (!isTrusted(ctx, req, connectionResolver)) {
     throw new HttpError(401, 'unauthorized', 'open this dsh page from an authenticated browser')
   }
 }

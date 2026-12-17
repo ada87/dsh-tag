@@ -1,6 +1,6 @@
 {
   "plugin": "dsh-tag",
-  "dshRange": ">=0.2.2-rc.1 <0.3.0",
+  "dshRange": ">=0.2.2-rc.1 <0.4.0-0",
   "protocol": 4,
   "appMin": "0.1.0",
   "entries": [
@@ -21,6 +21,12 @@
       "result": "pass",
       "testedAt": "2026-12-07",
       "notes": "Desktop runtime; Host + client, menu button, chip and fallback verified manually."
+    },
+    {
+      "dsh": "0.3.0-rc.3",
+      "result": "pass",
+      "testedAt": "2026-12-17",
+      "notes": "Real-host smoke: anonymous route reads, writes, modern connection auth, and dsh-hello read-state bridge."
     }
   ]
 }
